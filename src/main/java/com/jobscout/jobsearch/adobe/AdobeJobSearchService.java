@@ -41,7 +41,7 @@ public class AdobeJobSearchService {
             String refNum = findRefNum(pageData);
             if (refNum.isBlank()) {
                 java.util.regex.Matcher refMatcher = java.util.regex.Pattern
-                        .compile("(?i)[\\\"']refNum[\\\"']\\\\s*:\\\\s*[\\\"']([^\\\"']+)")
+                        .compile("(?i)[\\\"\']refNum[\\\"\']\\s*:\\s*[\\\"\']([^\\\"\']+)")
                         .matcher(html);
                 if (refMatcher.find()) refNum = refMatcher.group(1).trim();
             }
