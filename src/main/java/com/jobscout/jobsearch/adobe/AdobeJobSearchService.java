@@ -41,7 +41,7 @@ public class AdobeJobSearchService {
             String refNum = findRefNum(pageData);
             if (refNum.isBlank()) {
                 java.util.regex.Matcher refMatcher = java.util.regex.Pattern
-                        .compile("(?i)[\\\"\']refNum[\\\"\']\\s*:\\s*[\\\"\']([^\\\"\']+)")
+                        .compile("(?i)[\\\"\\']refNum[\\\"\\']\\s*:\\s*[\\\"\\']([^\\\"\\']+)")
                         .matcher(html);
                 if (refMatcher.find()) refNum = refMatcher.group(1).trim();
             }
@@ -76,12 +76,13 @@ public class AdobeJobSearchService {
                 request.put("locationData", mapper.createObjectNode());
 
                 Connection post = Jsoup.connect(BASE_URL + "/widgets").ignoreContentType(true)
+                        .ignoreHttpErrors(true)
                         .method(Connection.Method.POST).header("Content-Type", "application/json")
                         .header("Accept", "application/json").header("Origin", BASE_URL)
                         .header("Referer", SEARCH_PAGE).cookies(cookies).requestBody(mapper.writeValueAsString(request))
                         .timeout(30000);
                 if (!csrfToken.isBlank()) post.header("x-csrf-token", csrfToken);
-                JsonNode response = mapper.readTree(post.execute().body());
+                JsonNode response = executeWidgetRequest(post, "Adobe job search");
                 List<JsonNode> jobs = parser.extractJobs(response);
                 if (jobs.isEmpty()) break;
 
@@ -118,12 +119,33 @@ public class AdobeJobSearchService {
         request.put("siteType", "external");
         request.put("refNum", refNum);
         Connection post = Jsoup.connect(BASE_URL + "/widgets").ignoreContentType(true)
+                .ignoreHttpErrors(true)
                 .method(Connection.Method.POST).header("Content-Type", "application/json")
                 .header("Accept", "application/json").header("Origin", BASE_URL)
                 .header("Referer", SEARCH_PAGE).cookies(cookies).requestBody(mapper.writeValueAsString(request))
                 .timeout(30000);
         if (!csrfToken.isBlank()) post.header("x-csrf-token", csrfToken);
-        return mapper.readTree(post.execute().body());
+        return executeWidgetRequest(post, "Adobe job detail " + jobSeqNo);
+    }
+
+    private JsonNode executeWidgetRequest(Connection request, String operation) throws Exception {
+        Connection.Response response = request.execute();
+        int status = response.statusCode();
+        String body = response.body();
+        if (status < 200 || status >= 300) {
+            String snippet = body == null ? "" : body.replaceAll("\\s+", " ").trim();
+            if (snippet.length() > 1200) snippet = snippet.substring(0, 1200);
+            throw new IllegalStateException(operation + " failed: HTTP " + status
+                    + ", content-type=" + response.contentType() + ", response body=" + snippet);
+        }
+        try {
+            return mapper.readTree(body);
+        } catch (Exception e) {
+            String snippet = body == null ? "" : body.replaceAll("\\s+", " ").trim();
+            if (snippet.length() > 1200) snippet = snippet.substring(0, 1200);
+            throw new IllegalStateException(operation + " returned non-JSON content: content-type="
+                    + response.contentType() + ", response body=" + snippet, e);
+        }
     }
 
     private String extractCsrfToken(String html) {
