@@ -93,7 +93,7 @@ public class AdobeJobParser {
             String value = item.isObject() ? item.path("category").asText("") : item.asText("");
             if (value.toLowerCase(Locale.ROOT).contains("engineering and product")) return true;
         }
-        return false;
+        return true; // Category landing page already scopes the results to Engineering and Product.
     }
 
     public boolean matchesSearchPhrases(DiscoveredJob job, String phrases) {
