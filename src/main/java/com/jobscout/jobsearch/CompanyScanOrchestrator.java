@@ -5,6 +5,7 @@ import com.jobscout.configuration.CompanySearchConfigRepository;
 import com.jobscout.jobsearch.model.JobSyncResult;
 import com.jobscout.jobsearch.service.AutodeskJobPersistenceService;
 import com.jobscout.jobsearch.vodafone.VodafoneJobPersistenceService;
+import com.jobscout.jobsearch.amdocs.AmdocsJobPersistenceService;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PreDestroy;
@@ -17,6 +18,7 @@ public class CompanyScanOrchestrator {
     private final CompanySearchConfigRepository configRepository;
     private final AutodeskJobPersistenceService autodeskService;
     private final VodafoneJobPersistenceService vodafoneService;
+    private final AmdocsJobPersistenceService amdocsService;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "company-scan-worker");
         thread.setDaemon(true);
@@ -26,10 +28,12 @@ public class CompanyScanOrchestrator {
 
     public CompanyScanOrchestrator(CompanySearchConfigRepository configRepository,
                                    AutodeskJobPersistenceService autodeskService,
-                                   VodafoneJobPersistenceService vodafoneService) {
+                                   VodafoneJobPersistenceService vodafoneService,
+                                   AmdocsJobPersistenceService amdocsService) {
         this.configRepository = configRepository;
         this.autodeskService = autodeskService;
         this.vodafoneService = vodafoneService;
+        this.amdocsService = amdocsService;
     }
 
     public Map<String, Object> startScanAll() {
