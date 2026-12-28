@@ -6,6 +6,7 @@ import com.jobscout.jobsearch.model.JobSyncResult;
 import com.jobscout.jobsearch.service.AutodeskJobPersistenceService;
 import com.jobscout.jobsearch.vodafone.VodafoneJobPersistenceService;
 import com.jobscout.jobsearch.amdocs.AmdocsJobPersistenceService;
+import com.jobscout.jobsearch.adobe.AdobeJobPersistenceService;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PreDestroy;
@@ -19,6 +20,7 @@ public class CompanyScanOrchestrator {
     private final AutodeskJobPersistenceService autodeskService;
     private final VodafoneJobPersistenceService vodafoneService;
     private final AmdocsJobPersistenceService amdocsService;
+    private final AdobeJobPersistenceService adobeService;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "company-scan-worker");
         thread.setDaemon(true);
@@ -29,11 +31,13 @@ public class CompanyScanOrchestrator {
     public CompanyScanOrchestrator(CompanySearchConfigRepository configRepository,
                                    AutodeskJobPersistenceService autodeskService,
                                    VodafoneJobPersistenceService vodafoneService,
-                                   AmdocsJobPersistenceService amdocsService) {
+                                   AmdocsJobPersistenceService amdocsService,
+                                   AdobeJobPersistenceService adobeService) {
         this.configRepository = configRepository;
         this.autodeskService = autodeskService;
         this.vodafoneService = vodafoneService;
         this.amdocsService = amdocsService;
+        this.adobeService = adobeService;
     }
 
     public Map<String, Object> startScanAll() {
@@ -72,6 +76,10 @@ public class CompanyScanOrchestrator {
                     result = autodeskService.searchAndSave(query, location, 0);
                 } else if (key.contains("vodafone")) {
                     result = vodafoneService.searchAndSave(query, location, 0);
+                } else if (key.contains("amdocs")) {
+                    result = amdocsService.searchAndSave(query, location, 0);
+                } else if (key.contains("adobe")) {
+                    result = adobeService.searchAndSave(query, location, 0);
                 } else {
                     run.updateCompany(company, "UNSUPPORTED",
                             "No company-specific scanner is implemented yet.", null);
