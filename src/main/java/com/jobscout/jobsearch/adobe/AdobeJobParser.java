@@ -34,7 +34,7 @@ public class AdobeJobParser {
             char c = html.charAt(i);
             if (quoted) {
                 if (escaped) escaped = false;
-                else if (c == '\\\\') escaped = true;
+                else if (c == '\\') escaped = true;
                 else if (c == '"') quoted = false;
             } else if (c == '"') quoted = true;
             else if (c == '{') depth++;
