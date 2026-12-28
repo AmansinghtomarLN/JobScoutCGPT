@@ -38,9 +38,17 @@ public class AdobeJobSearchService {
                     .timeout(30000).execute();
             String html = page.body();
             JsonNode pageData = parser.parsePageData(html, mapper);
-            String refNum = firstNonBlank(pageData.path("refNum").asText(""),
-                    pageData.path("siteConfig").path("refNum").asText(""));
-            if (refNum.isBlank()) throw new IllegalStateException("Adobe Phenom refNum was not found in careers page data");
+            String refNum = findRefNum(pageData);
+            if (refNum.isBlank()) {
+                java.util.regex.Matcher refMatcher = java.util.regex.Pattern
+                        .compile("(?i)[\\\"']refNum[\\\"']\\\\s*:\\\\s*[\\\"']([^\\\"']+)")
+                        .matcher(html);
+                if (refMatcher.find()) refNum = refMatcher.group(1).trim();
+            }
+            if (refNum.isBlank()) {
+                throw new IllegalStateException("Adobe Phenom refNum was not found in page data (page URL: "
+                        + page.url() + ", page data fields: " + pageData.fieldNames().toString() + ")");
+            }
 
             String csrfToken = extractCsrfToken(html);
             Map<String, String> cookies = page.cookies();
@@ -123,6 +131,27 @@ public class AdobeJobSearchService {
                 .compile("[\\\"]csrfToken[\\\"]\\s*:\\s*[\\\"]([^\\\"]+)")
                 .matcher(html);
         return matcher.find() ? matcher.group(1) : "";
+    }
+
+    private String findRefNum(JsonNode node) {
+        if (node == null || node.isNull()) return "";
+        if (node.isObject()) {
+            JsonNode direct = node.get("refNum");
+            if (direct != null && direct.isValueNode() && !direct.asText().isBlank()) {
+                return direct.asText().trim();
+            }
+            var fields = node.fields();
+            while (fields.hasNext()) {
+                String value = findRefNum(fields.next().getValue());
+                if (!value.isBlank()) return value;
+            }
+        } else if (node.isArray()) {
+            for (JsonNode child : node) {
+                String value = findRefNum(child);
+                if (!value.isBlank()) return value;
+            }
+        }
+        return "";
     }
 
     private String firstNonBlank(String... values) {
