@@ -16,7 +16,7 @@ import java.util.*;
 @Service
 public class AdobeJobSearchService {
     private static final String BASE_URL = "https://careers.adobe.com";
-    private static final String SEARCH_PAGE = BASE_URL + "/us/en/search-results";
+    private static final String SEARCH_PAGE = BASE_URL + "/us/en/c/engineering-and-product-jobs";
     private static final ZoneId POSTING_DATE_ZONE = ZoneId.of("Asia/Kolkata");
     private static final int PAGE_SIZE = 100;
     private final ObjectMapper mapper;
